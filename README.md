@@ -161,7 +161,3 @@ ml-whale-churn-risk/
 ├── docker-compose.yml
 └── README.md
 ```
-
-## License
-
-This project is licensed under a custom personal-use license.
