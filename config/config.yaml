@@ -1,0 +1,99 @@
+ui:
+  dashboard_title: "Whale Churn Risk Monitor"
+  actual_series_label: "Actual Churn (Whale Sample)"
+  predicted_series_label: "Predicted Churn Risk (Whale Sample)"
+  feature_plot_title: "Whale Behavior Signals"
+  default_lookback_hours: 720
+  update_interval_ms: 1000
+  axis_font_color: "#222"
+  feature_options:
+    - label: "Sessions (Last 7d)"
+      value: "sessions_last_7d"
+    - label: "Avg Session Minutes"
+      value: "avg_session_minutes"
+    - label: "Days Since Last Login"
+      value: "days_since_last_login"
+    - label: "Purchases (Last 30d)"
+      value: "purchases_last_30d"
+    - label: "Quest Completion Rate"
+      value: "quest_completion_rate"
+    - label: "Friends Online Ratio"
+      value: "friends_online_ratio"
+    - label: "Fail Streak"
+      value: "fail_streak"
+    - label: "Support Tickets (Last 30d)"
+      value: "support_tickets_last_30d"
+  default_features:
+    - "days_since_last_login"
+    - "sessions_last_7d"
+    - "quest_completion_rate"
+
+inference_api:
+  host: localhost
+  port: 5001
+  endpoint: /run-inference
+
+data_manager:
+  raw_data_folder: './data/raw_data/'
+  prod_data_folder: './data/prod_data/'
+  raw_database_name: 'database.csv'
+  prod_database_name: 'database_prod.csv'
+  real_time_data_prod_name: 'real_time_data_prod.csv'
+  real_time_prediction_data_name: 'real_time_prediction.csv'
+
+pipeline_runner:
+  batch_size: 30
+  model_path: '/models/prod/latest_model'
+  first_timestamp: '2025-10-01 00:00:00'
+  last_timestamp: '2025-12-31 00:00:00'
+  time_increment: '1D'
+
+preprocessing:
+  column_mapping: {}
+  drop_columns: []
+
+feature_engineering:
+  groupby_columns:
+    - "player_id"
+  time_column: "datetime"
+  lag_params:
+    'sessions_last_7d': [1, 2, 7]
+    'avg_session_minutes': [1, 2, 7]
+    'days_since_last_login': [1, 2, 7]
+    'purchases_last_30d': [1, 7]
+    'quest_completion_rate': [1, 2, 7]
+    'friends_online_ratio': [1, 2, 7]
+    'fail_streak': [1, 2]
+    'support_tickets_last_30d': [1, 7]
+
+training:
+  task_type: classification
+  exclude_features:
+    - "datetime"
+    - "player_id"
+  target_params:
+    mode: existing
+    shift_period: 1
+    target_column: 'churn_risk_7d'
+    new_target_name: 'target'
+  train_fraction: 0.85
+  iterations: 150
+  loss_function: Logloss
+  eval_metric: AUC
+  verbose: 0
+  early_stopping_rounds: 50
+
+  optuna:
+    n_trials: 8
+    search_space:
+      learning_rate:
+        low: 0.01
+        high: 0.2
+        log: false
+      depth:
+        low: 3
+        high: 8
+      l2_leaf_reg:
+        low: 0.5
+        high: 5
+        log: false
